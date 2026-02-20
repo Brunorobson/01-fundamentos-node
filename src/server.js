@@ -1,27 +1,51 @@
 import http from 'node:http'
 
 const users = [];
-const server = http.createServer((req, res) => {
-    const { method, url } = req
 
-    console.log(method, url)
+const server = http.createServer(async (req, res) => {
+  const { method, url } = req;
 
-    if (method === 'GET' && url === '/users') {
-        return res
-        .setHeader('Content-Type', 'application/json')
-        .end(JSON.stringify(users))
+  const buffers = [];
+  for await (const chunk of req) {
+    buffers.push(chunk);
+  }
+
+  let body = null;
+
+  try {
+    const raw = Buffer.concat(buffers).toString();
+    body = raw ? JSON.parse(raw) : null;
+  } catch (err) {
+    body = null;
+  }
+
+  // GET não precisa de body
+  if (method === 'GET' && url === '/users') {
+    res.setHeader('Content-Type', 'application/json');
+    return res.end(JSON.stringify(users));
+  }
+
+  if (method === 'POST' && url === '/users') {
+    // validação básica
+    if (!body || !body.name || !body.email) {
+      res.writeHead(400);
+      return res.end('Envie JSON com { "name": "...", "email": "..." }');
     }
 
-    if (method === 'POST' && url === '/users') {
-        users.push({
-            id: 1,
-            name: 'Bruno',
-            email: 'bruno@example.com'
-        })
-        return res.end('Criação de Usuarios')
-    }
+    const { name, email } = body;
 
-    return res.end('Hello World')
-})
+    users.push({
+      id: users.length + 1,
+      name,
+      email,
+    });
 
-server.listen(3333)
+    res.writeHead(201, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ message: 'Usuário criado' }));
+  }
+
+  res.writeHead(404);
+  return res.end('Not Found');
+});
+
+server.listen(3333);
