@@ -1,27 +1,16 @@
 import http from 'node:http'
+import { json } from './midlewares/json';
 
 const users = [];
 
 const server = http.createServer(async (req, res) => {
   const { method, url } = req;
 
-  const buffers = [];
-  for await (const chunk of req) {
-    buffers.push(chunk);
-  }
-
-  let body = null;
-
-  try {
-    const raw = Buffer.concat(buffers).toString();
-    body = raw ? JSON.parse(raw) : null;
-  } catch (err) {
-    body = null;
-  }
+  await json(req, res)
 
   // GET não precisa de body
   if (method === 'GET' && url === '/users') {
-    res.setHeader('Content-Type', 'application/json');
+    
     return res.end(JSON.stringify(users));
   }
 
