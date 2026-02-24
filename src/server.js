@@ -1,40 +1,37 @@
 import http from 'node:http'
-import { json } from './midlewares/json';
+import { json } from './midlewares/json.js';
+import { Database } from './database.js';
+import { randomUUID } from 'node:crypto';
 
-const users = [];
+const database = new Database()
 
 const server = http.createServer(async (req, res) => {
-  const { method, url } = req;
+  const { method, url } = req
 
   await json(req, res)
 
   // GET não precisa de body
   if (method === 'GET' && url === '/users') {
-    
+    const users = database.select('users')
+
     return res.end(JSON.stringify(users));
   }
 
   if (method === 'POST' && url === '/users') {
-    // validação básica
-    if (!body || !body.name || !body.email) {
-      res.writeHead(400);
-      return res.end('Envie JSON com { "name": "...", "email": "..." }');
-    }
+    const { name, email } = req.body
 
-    const { name, email } = body;
-
-    users.push({
-      id: users.length + 1,
-      name,
+    const user = {
+      id: randomUUID(),
+      name, 
       email,
-    });
-
-    res.writeHead(201, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ message: 'Usuário criado' }));
   }
 
-  res.writeHead(404);
-  return res.end('Not Found');
+  database.insert('users', user)
+
+    return res.writeHead(201).end()
+  }
+
+  return res.writeHead(404).end()
 });
 
 server.listen(3333);
