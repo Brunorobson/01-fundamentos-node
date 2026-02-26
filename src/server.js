@@ -1,6 +1,7 @@
 import http from 'node:http'
 import { json } from './midlewares/json.js';
 import { routes } from './routes.js';
+import { ExtractQueryParams } from './utils/extract-query-params.js';
 
 
 const server = http.createServer(async (req, res) => {
@@ -15,7 +16,9 @@ const server = http.createServer(async (req, res) => {
   if (route) {
     const routeParams = req.url.match(route.path)
 
-    req.params = { ...routeParams.groups }
+    const { query, ...params } = routeParams.groups
+    req.params = params
+    req.query = query ? ExtractQueryParams(query) : {}
 
     return route.handler(req, res)
   }
